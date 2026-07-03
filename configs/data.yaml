@@ -1,0 +1,19 @@
+# ============================================================
+# YOLO dataset descriptor (Ultralytics format)
+# Paths are relative to this file's location OR absolute.
+# After you download a dataset into data/processed/, point these there.
+# ============================================================
+
+# Root of the dataset (Ultralytics resolves train/val/test relative to it)
+path: ../data/processed
+
+train: images/train      # -> data/processed/images/train
+val: images/val          # -> data/processed/images/val
+test: images/test        # optional
+
+# Number of classes
+nc: 1
+
+# Class names (index order matters)
+names:
+  0: crater

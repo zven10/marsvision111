@@ -1,0 +1,45 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv*/
+venv/
+env/
+
+# ---- ML artifacts ----
+# (note: gitignore does NOT allow inline comments next to patterns)
+# Ultralytics training outputs
+runs/
+# Model weights are ignored, EXCEPT our small trained checkpoint so the
+# app works on a fresh clone. Seed models (yolo11n.pt...) auto-download.
+*.pt
+!models/best.pt
+wandb/
+mlruns/
+# stray test images
+*.avif
+
+# ---- Data (too big for git) ----
+data/raw/
+data/processed/
+*.zip
+*.tar.gz
+
+# ---- Secrets ----
+.env
+kaggle.json
+*.key
+
+# ---- OS / IDE ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.ipynb_checkpoints/
+
+# ---- Streamlit ----
+.streamlit/secrets.toml
+.claude/

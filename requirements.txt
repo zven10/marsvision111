@@ -1,0 +1,38 @@
+# ---- Core deep learning ----
+torch>=2.2.0            # PyTorch backend (CUDA build installed separately, see README)
+torchvision>=0.17.0
+ultralytics>=8.3.0      # YOLOv8 + YOLOv11 unified API
+
+# ---- Computer vision / imaging ----
+opencv-python>=4.9.0
+Pillow>=10.0.0
+numpy>=1.26.0
+
+# ---- Data / science ----
+pandas>=2.1.0
+scipy>=1.11.0           # gaussian_filter for density heatmaps
+scikit-learn>=1.4.0     # terrain classifier (lightweight baseline)
+
+# ---- Visualization ----
+matplotlib>=3.8.0
+seaborn>=0.13.0
+plotly>=5.18.0          # interactive charts in Streamlit
+
+# ---- Desktop app (native GUI) ----
+customtkinter>=5.2.0
+
+# ---- Web app ----
+streamlit>=1.32.0
+streamlit-folium>=0.18.0
+folium>=0.15.0          # interactive Mars map
+
+# ---- Dataset download (optional) ----
+roboflow>=1.1.0         # pull YOLO-format datasets
+kaggle>=1.6.0           # pull Kaggle datasets
+
+# ---- Config / utils ----
+pyyaml>=6.0
+tqdm>=4.66.0
+
+# ---- Optional: real LLM summaries (no key => template fallback) ----
+anthropic>=0.39.0

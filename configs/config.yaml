@@ -1,0 +1,41 @@
+# ============================================================
+# MarsVision-AI — runtime configuration
+# Central place for every tunable knob. Loaded by src/marsvision/config.py
+# ============================================================
+
+project:
+  name: "MarsVision-AI"
+  seed: 42                      # reproducibility across numpy / torch / ultralytics
+
+paths:
+  data_yaml: "configs/data.yaml"      # YOLO dataset descriptor
+  weights: "models/best.pt"           # trained detector (falls back to pretrained)
+  samples_dir: "data/samples"         # demo images shown in the app
+
+# ---- Detection ----
+detection:
+  model: "yolo11n.pt"          # seed model: yolo11n/s/m or yolov8n.pt ... (n = nano, fits 8GB VRAM)
+  conf_threshold: 0.25         # min confidence to keep a detection
+  iou_threshold: 0.50          # NMS overlap threshold
+  imgsz: 640                   # inference image size (square)
+  device: "auto"               # "auto" -> cuda if available else cpu
+
+# ---- Diameter estimation ----
+# A crater's pixel width is converted to meters using the image's
+# ground-sample-distance (GSD). If unknown, the app lets the user set it.
+scale:
+  meters_per_pixel: 10.0       # default GSD (CTX ~6 m/px, THEMIS ~100 m/px)
+
+# ---- Training ----
+train:
+  epochs: 100
+  batch: 16                    # lower to 8 if you hit CUDA OOM on the 4060
+  imgsz: 640
+  patience: 25                 # early-stopping patience
+  optimizer: "auto"
+  lr0: 0.01
+
+# ---- Scientific summary ----
+summary:
+  use_llm: false               # true => call Claude API (needs ANTHROPIC_API_KEY)
+  model: "claude-opus-4-8"
