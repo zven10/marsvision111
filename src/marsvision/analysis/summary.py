@@ -38,14 +38,14 @@ def template_summary(stats: CraterStats, terrain: str) -> str:
 
     return (
         f"This image of the Martian surface contains **{stats.total_craters} detected "
-        f"crater(s)** across predominantly **{terrain}** terrain. "
+        f"crater{'s' if stats.total_craters != 1 else ''}** across predominantly **{terrain}** terrain. "
         f"Crater diameters range from {stats.min_diameter_m:.0f} m to "
         f"{stats.max_diameter_m:.0f} m, with a mean of {stats.avg_diameter_m:.0f} m "
         f"(median {stats.median_diameter_m:.0f} m). "
         f"The local impact density is approximately "
         f"{stats.crater_density_per_km2:.1f} craters/km². "
-        f"Based on crater size–frequency characteristics, this points to a "
-        f"**{_age_hint(stats)}**. "
+        f"Based on crater size–frequency characteristics, this points to "
+        f"{'an' if _age_hint(stats)[0] in 'aeiou' else 'a'} **{_age_hint(stats)}**. "
         f"The largest impact structure is centred near pixel "
         f"({stats.largest_crater_xy[0]:.0f}, {stats.largest_crater_xy[1]:.0f})."
     )

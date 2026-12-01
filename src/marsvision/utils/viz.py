@@ -27,10 +27,18 @@ def draw_detections(
     thickness = max(1, round((h + w) / 1000))
     font_scale = max(0.4, (h + w) / 3000)
 
+    # On dense scenes (hundreds of small craters) text labels would bury the
+    # image, so only the boxes are drawn; labels stay for sparse scenes.
+    show_labels = len(detections) <= 40
+    if not show_labels:
+        thickness = max(1, round((h + w) / 2000))
+
     for det in detections:
         p1 = (int(det.x1), int(det.y1))
         p2 = (int(det.x2), int(det.y2))
         cv2.rectangle(canvas, p1, p2, box_color, thickness)
+        if not show_labels:
+            continue
 
         if show_diameter and meters_per_pixel is not None:
             label = f"{det.diameter_px * meters_per_pixel:.0f}m  {det.confidence:.2f}"

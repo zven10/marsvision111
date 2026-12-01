@@ -29,10 +29,12 @@ def density_heatmap(
 
     for det in detections:
         cx, cy = det.center
-        # Weight each crater by its area so big craters contribute more "mass".
+        # Every crater counts once: this map answers "where do craters
+        # cluster?", so one large crater must not drown out a dense field
+        # of small ones (area weighting did exactly that).
         xi, yi = int(round(cx)), int(round(cy))
         if 0 <= yi < h and 0 <= xi < w:
-            field[yi, xi] += det.diameter_px ** 2
+            field[yi, xi] += 1.0
 
     if field.max() == 0:
         return field  # nothing detected -> flat map

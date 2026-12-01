@@ -75,34 +75,81 @@ class CraterDetector:
         self.model = YOLO(str(weights))
 
     def detect(self, image: np.ndarray | str | Path) -> list[Detection]:
-        """Run detection on a single image (numpy BGR/RGB array or a path)."""
-        results = self.model.predict(
-            source=image,
-            conf=self.conf,
-            iou=self.iou,
-            imgsz=self.imgsz,
-            device=self.device,
-            verbose=False,
-        )
-        detections: list[Detection] = []
-        # predict() returns a list (one Results per image); we passed exactly one image.
-        result = results[0]
-        names = result.names  # {class_id: name}
-        if result.boxes is None:
-            return detections
+        """Run detection on a single image (numpy RGB array or a path).
 
+        Large orbital scenes (e.g. a 2000x2000 CTX tile) are split into
+        overlapping ``imgsz`` windows so small craters keep their native
+        resolution instead of being shrunk away; overlapping boxes are then
+        merged with a global NMS.
+        """
+        if isinstance(image, (str, Path)):
+            import cv2
+            bgr = cv2.imread(str(image))
+            if bgr is None:
+                raise FileNotFoundError(image)
+            image = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+
+        h, w = image.shape[:2]
+        if max(h, w) <= int(self.imgsz * 1.25):
+            return self._predict(image, 0, 0)
+
+        tile, overlap = self.imgsz, self.imgsz // 5
+        step = tile - overlap
+        xs = list(range(0, max(1, w - tile) + 1, step))
+        ys = list(range(0, max(1, h - tile) + 1, step))
+        if xs[-1] + tile < w:
+            xs.append(w - tile)
+        if ys[-1] + tile < h:
+            ys.append(h - tile)
+
+        dets: list[Detection] = []
+        for y0 in ys:
+            for x0 in xs:
+                crop = image[y0:y0 + tile, x0:x0 + tile]
+                dets.extend(self._predict(crop, x0, y0))
+        return self._merge(dets)
+
+    def _predict(self, image: np.ndarray, ox: int, oy: int) -> list[Detection]:
+        # Ultralytics expects BGR arrays; our app works in RGB.
+        bgr = np.ascontiguousarray(image[..., ::-1]) if image.ndim == 3 else image
+        result = self.model.predict(
+            source=bgr, conf=self.conf, iou=self.iou, imgsz=self.imgsz,
+            device=self.device, verbose=False,
+        )[0]
+        out: list[Detection] = []
+        if result.boxes is None:
+            return out
+        names = result.names
         for box in result.boxes:
             x1, y1, x2, y2 = box.xyxy[0].tolist()
             cls_id = int(box.cls[0])
-            detections.append(
-                Detection(
-                    x1=x1, y1=y1, x2=x2, y2=y2,
-                    confidence=float(box.conf[0]),
-                    class_id=cls_id,
-                    class_name=names.get(cls_id, "crater"),
-                )
-            )
-        return detections
+            out.append(Detection(
+                x1=x1 + ox, y1=y1 + oy, x2=x2 + ox, y2=y2 + oy,
+                confidence=float(box.conf[0]), class_id=cls_id,
+                class_name=names.get(cls_id, "crater"),
+            ))
+        return out
+
+    def _merge(self, dets: list[Detection]) -> list[Detection]:
+        """Greedy NMS across tiles (keeps the most confident of overlapping boxes)."""
+        if not dets:
+            return dets
+        b = np.array([[d.x1, d.y1, d.x2, d.y2] for d in dets], dtype=float)
+        order = np.argsort([-d.confidence for d in dets])
+        area = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+        keep: list[int] = []
+        while order.size:
+            i = order[0]
+            keep.append(int(i))
+            rest = order[1:]
+            xx1 = np.maximum(b[i, 0], b[rest, 0]); yy1 = np.maximum(b[i, 1], b[rest, 1])
+            xx2 = np.minimum(b[i, 2], b[rest, 2]); yy2 = np.minimum(b[i, 3], b[rest, 3])
+            inter = np.clip(xx2 - xx1, 0, None) * np.clip(yy2 - yy1, 0, None)
+            iou = inter / (area[i] + area[rest] - inter + 1e-9)
+            # Also drop boxes mostly contained in the kept one (cut at a tile edge).
+            contain = inter / (np.minimum(area[i], area[rest]) + 1e-9)
+            order = rest[(iou < self.iou) & (contain < 0.8)]
+        return [dets[i] for i in keep]
 
     @classmethod
     def from_config(cls, cfg) -> "CraterDetector":
